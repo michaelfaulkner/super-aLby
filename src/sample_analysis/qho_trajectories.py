@@ -30,17 +30,17 @@ def main(metropolis_positions_data, ecmc_positions_data):
 
     fig, ax = plt.subplots(2, 1, sharex=True, sharey=True)
 
-    ax[0].plot(np.arange(len(metrop_positions[sample_index_0,:])), metrop_positions[sample_index_0,:]/r_0, color="#e91f4e")
-    ax[0].plot(np.arange(len(metrop_positions[sample_index_1,:])), metrop_positions[sample_index_1,:]/r_0, color="#320968", linestyle="--")
-    ax[1].plot(np.arange(len(ecmc_positions[sample_index_0,:])), ecmc_positions[sample_index_0,:]/r_0, color="#e91f4e")
-    ax[1].plot(np.arange(len(ecmc_positions[sample_index_1,:])), ecmc_positions[sample_index_1,:]/r_0, color="#320968", linestyle="--")
+    ax[0].plot(np.arange(len(metrop_positions[sample_index_0,:])), metrop_positions[sample_index_0,:]/r_0, color="#f55f74")
+    ax[0].plot(np.arange(len(metrop_positions[sample_index_1,:])), metrop_positions[sample_index_1,:]/r_0, color="#0d7d87", linestyle="--")
+    ax[1].plot(np.arange(len(ecmc_positions[sample_index_0,:])), ecmc_positions[sample_index_0,:]/r_0, color="#f55f74")
+    ax[1].plot(np.arange(len(ecmc_positions[sample_index_1,:])), ecmc_positions[sample_index_1,:]/r_0, color="#0d7d87", linestyle="--")
 
     ax[0].tick_params(direction="in", left="off",labelleft="off", axis='both', which='both', labelsize=15)
     ax[1].tick_params(direction="in", left="off",labelleft="off", axis='both', which='both', labelsize=15)
 
 
 
-    ax[0].text(357, -12, "Metropolis MC", color='black',
+    ax[0].text(398, -12, "Metropolis", color='black',
         bbox=dict(facecolor='none', edgecolor='black', boxstyle="round", lw=1.0), fontsize=15)
     ax[1].text(449, -12, "ECMC", color='black', 
         bbox=dict(facecolor='none', edgecolor='black', boxstyle="round", lw=1.0), fontsize=15)

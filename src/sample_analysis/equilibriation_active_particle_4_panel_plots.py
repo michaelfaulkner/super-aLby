@@ -28,10 +28,10 @@ def main(active_particle_index_data_p_symm, active_particle_index_data_p_asymm, 
 
 
     fig, ax = plt.subplots(2,2, sharey = "row", sharex=True, figsize = (12,6))
-    ax[0,0].plot(np.arange(len(mean_squared_positions_p_symm))[start:cutoff], mean_squared_positions_p_symm[start:cutoff]/(r_0**2), color="#f55f74", label ="ECMC - \nSymmetric lifting", linewidth=2.0)
-    ax[0,1].plot(np.arange(len(mean_squared_positions_p_asymm))[start:cutoff], mean_squared_positions_p_asymm[start:cutoff]/(r_0**2), color="#4a2377", label ="ECMC - \nAsymmetric lifting", linewidth=2.0)
-    ax[1,0].scatter(np.arange(len(active_particle_index_p_symm))[:cutoff], active_particle_index_p_symm[:cutoff], color="#f55f74", label ="Symmetric lifting", s=1.0)
-    ax[1,1].scatter(np.arange(len(active_particle_index_p_asymm))[:cutoff], active_particle_index_p_symm[:cutoff], color="#4a2377", label ="Asymmetric lifting", s=1.0)
+    ax[0,0].plot(np.arange(len(mean_squared_positions_p_symm))[start:cutoff], mean_squared_positions_p_symm[start:cutoff]/(r_0**2), color="#4a2377", label ="ECMC - \nSymmetric lifting", linewidth=2.0)
+    ax[0,1].plot(np.arange(len(mean_squared_positions_p_asymm))[start:cutoff], mean_squared_positions_p_asymm[start:cutoff]/(r_0**2), color="#f55f74", label ="ECMC - \nAsymmetric lifting", linewidth=2.0)
+    ax[1,0].scatter(np.arange(len(active_particle_index_p_symm))[:cutoff], active_particle_index_p_symm[:cutoff], color="#4a2377", label ="Symmetric lifting", s=1.0)
+    ax[1,1].scatter(np.arange(len(active_particle_index_p_asymm))[:cutoff], active_particle_index_p_symm[:cutoff], color="#f55f74", label ="Asymmetric lifting", s=1.0)
 
     inset_ax_00 = inset_axes(ax[0,0], width = "40%", height="50%", loc = "lower right", borderpad = 1.7)
     inset_ax_00.plot(np.arange(len(metrop_p))[start:cutoff], metrop_p[start:cutoff]/(r_0**2), color = "#0d7d87", label = "Metropolis", linewidth=2.0)
@@ -99,13 +99,13 @@ def main(active_particle_index_data_p_symm, active_particle_index_data_p_asymm, 
 
     cutoff = 25
     inset_ax_10 = inset_axes(ax[1,0], width="40%", height="50%", loc="lower right", borderpad=2.5)
-    inset_ax_10.plot(np.arange(len(active_particle_index_p_symm))[:cutoff], active_particle_index_p_symm[:cutoff], color="#f55f74")
-    inset_ax_10.scatter(np.arange(len(active_particle_index_p_symm))[:cutoff], active_particle_index_p_symm[:cutoff], color="#f55f74", label =r"$x=100$", s=5.0)
+    inset_ax_10.plot(np.arange(len(active_particle_index_p_symm))[:cutoff], active_particle_index_p_symm[:cutoff], color="#4a2377")
+    inset_ax_10.scatter(np.arange(len(active_particle_index_p_symm))[:cutoff], active_particle_index_p_symm[:cutoff], color="#4a2377", label =r"$x=100$", s=5.0)
     #inset_ax_10.set_xlim(0,50)
 
     inset_ax_11 = inset_axes(ax[1,1], width="40%", height="50%", loc="lower right", borderpad=2.5)
-    inset_ax_11.plot(np.arange(len(active_particle_index_p_asymm))[:cutoff], active_particle_index_p_asymm[:cutoff], color="#4a2377")
-    inset_ax_11.scatter(np.arange(len(active_particle_index_p_asymm))[:cutoff], active_particle_index_p_asymm[:cutoff], color="#4a2377", label =r"$x=\pm100$", s=5.0)
+    inset_ax_11.plot(np.arange(len(active_particle_index_p_asymm))[:cutoff], active_particle_index_p_asymm[:cutoff], color="#f55f74")
+    inset_ax_11.scatter(np.arange(len(active_particle_index_p_asymm))[:cutoff], active_particle_index_p_asymm[:cutoff], color="#f55f74", label =r"$x=\pm100$", s=5.0)
     #inset_ax_11.set_xlim(0,50)
 
 
@@ -153,13 +153,6 @@ def main(active_particle_index_data_p_symm, active_particle_index_data_p_asymm, 
     plt.savefig("active_particle_thermalisation_both.pdf")
     plt.clf()
 
-    # print(np.shape(positions_p))
-    # fig, ax = plt.subplots(2,2, sharex =True, sharey=True)
-    # ax[0,0].scatter(np.arange(len(positions_p[0,:])), positions_p[0,:], color="#bf1b4f", label =r"$x=100$")
-    # ax[1,0].scatter(np.arange(len(positions_pm[0,:])), positions_pm[0,:], color="#9fe379", label =r"$x=\pm100$")
-    # ax[0,1].scatter(np.arange(len(positions_p[500,:])), positions_p[500,:], color="#bf1b4f", label =r"$x=100$",)
-    # ax[1,1].scatter(np.arange(len(positions_pm[500,:])), positions_pm[500,:], color="#9fe379", label =r"$x=\pm100$")
-    # plt.savefig("ap_positions.pdf")
 
 
 
