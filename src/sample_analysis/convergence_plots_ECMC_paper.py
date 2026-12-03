@@ -37,8 +37,18 @@ def main(qho_config_file_string, aho_config_file_string):
 
     
     
-    qho_reference_sample = np.load("/home/raichkel/super-aLby-private/src/permanent_data/reference_data/quantum_harmonic_oscillator_m08_dt15_Nt30_Nq1_reference_sample.npy").flatten()#"/home/raichkel/super-aLby-private/src/output/convergence_tests/quantum_harmonic_oscillator_potential/metropolis/checkpoint_00_sample_of_mean_squared_positions.npy").flatten()
-    aho_reference_sample = np.load("/home/raichkel/super-aLby-private/src/permanent_data/reference_data/quantum_anharmonic_oscillator_m05_dt1_lambda1_wsquared-15_Nt50_Nq1.npy").flatten()#"/home/raichkel/super-aLby-private/src/output/convergence_tests/quantum_anharmonic_oscillator_potential/metropolis/checkpoint_00_sample_of_mean_squared_positions.npy").flatten()
+    qho_reference_sample = sample_getter.get_mean_squared_positions("/home/raichkel/super-aLby-private/src/output/convergence_tests/quantum_harmonic_oscillator_potential/metropolis", temperature, 0,
+                                                              qho_number_of_particles, qho_number_of_equilibration_iterations
+                                                              ).flatten()
+    
+    
+    #np.load("/home/raichkel/super-aLby-private/src/output/convergence_tests/quantum_harmonic_oscillator_potential/metropolis/checkpoint_00_sample_of_mean_squared_positions.npy").flatten()
+    #"/home/raichkel/super-aLby-private/src/permanent_data/reference_data/quantum_harmonic_oscillator_m08_dt15_Nt30_Nq1_reference_sample.npy").flatten()#"/home/raichkel/super-aLby-private/src/output/convergence_tests/quantum_harmonic_oscillator_potential/metropolis/checkpoint_00_sample_of_mean_squared_positions.npy").flatten()
+    aho_reference_sample = sample_getter.get_mean_squared_positions("/home/raichkel/super-aLby-private/src/output/convergence_tests/quantum_anharmonic_oscillator_potential/metropolis", temperature, 0,
+                                                              qho_number_of_particles, qho_number_of_equilibration_iterations
+                                                              ).flatten()
+    
+    #np.load("/home/raichkel/super-aLby-private/src/permanent_data/reference_data/quantum_anharmonic_oscillator_m05_dt1_lambda1_wsquared-15_Nt50_Nq1.npy").flatten()#"/home/raichkel/super-aLby-private/src/output/convergence_tests/quantum_anharmonic_oscillator_potential/metropolis/checkpoint_00_sample_of_mean_squared_positions.npy").flatten()
 
     qho_reference_cdf = get_cumulative_distribution(qho_reference_sample)
     aho_reference_cdf = get_cumulative_distribution(aho_reference_sample)
@@ -82,6 +92,40 @@ def main(qho_config_file_string, aho_config_file_string):
     #plt.show()
 
     ax.tick_params(direction="in", left="off",labelleft="off")
+    plt.tight_layout()
+    plt.savefig("convergence_paper.pdf")
+
+        
+    fig, ax = plt.subplots(1,2, sharey=True)
+    ax[0].plot(qho_reference_cdf[0], qho_reference_cdf[1], color="#f55f74", linewidth=4, linestyle='-',
+                label=f'Metrop')
+    ax[0].plot(qho_sample_cdf[0], qho_sample_cdf[1], color="#0d7d87", linewidth=3, linestyle='-',
+                label=f'ECMC')
+    ax[1].plot(aho_reference_cdf[0], aho_reference_cdf[1], color="#8cc5e3", linewidth=3, linestyle='-',
+                label=f'Metrop')
+    ax[1].plot(aho_sample_cdf[0], aho_sample_cdf[1], color="#4a2377", linewidth=3, linestyle='-',
+                label=f'ECMC')
+   
+
+    ax[0].set_xlabel(r"$y$", fontsize=40, labelpad=-10)
+    ax[1].set_xlabel(r"$y$", fontsize=40, labelpad=-12)
+    ax[0].set_ylabel(r"$ F_n \left( Y < y \right)$", fontsize=25)
+    ax[0].tick_params(axis='both', which='major', labelsize=16)
+    ax[1].tick_params(axis='x', which='major', labelsize=16)
+
+
+
+    legend = ax[0].legend(fontsize=14, loc = "lower right")
+    legend.get_frame().set_edgecolor('k')
+    legend = ax[1].legend(fontsize=14)
+    legend.get_frame().set_edgecolor('k')
+    
+    plt.tight_layout()
+
+    #plt.show()
+
+    ax[0].tick_params(direction="in", left="off",labelleft="off")
+    #ax[1].tick_params(direction="in", left="off",labelleft="off")
     plt.tight_layout()
     plt.savefig("convergence_paper.pdf")
 
