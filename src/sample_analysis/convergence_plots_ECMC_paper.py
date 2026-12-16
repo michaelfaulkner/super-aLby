@@ -61,39 +61,35 @@ def main(qho_config_file_string, aho_config_file_string):
                                                             aho_number_of_particles, aho_number_of_equilibration_iterations
                                                             ).flatten()
 
+    normalisation = np.mean(qho_sample)
     qho_sample_cdf = get_cumulative_distribution(qho_sample)
     aho_sample_cdf = get_cumulative_distribution(aho_sample)
     
     fig, ax = plt.subplots(1,1)
-    ax.plot(qho_reference_cdf[0], qho_reference_cdf[1], color="#f55f74", linewidth=4, linestyle='-',
+    ax.plot(qho_reference_cdf[0]*normalisation, qho_reference_cdf[1], color="#f55f74", linewidth=4, linestyle='-',
                 label=f'Metropolis - QHO')
-    ax.plot(qho_sample_cdf[0], qho_sample_cdf[1], color="#0d7d87", linewidth=3, linestyle='-',
+    ax.plot(qho_sample_cdf[0]*normalisation, qho_sample_cdf[1], color="#0d7d87", linewidth=3, linestyle='-',
                 label=f'ECMC - QHO')
-    ax.plot(aho_reference_cdf[0], aho_reference_cdf[1], color="#8cc5e3", linewidth=3, linestyle='-',
+    ax.plot(aho_reference_cdf[0]*normalisation, aho_reference_cdf[1], color="#8cc5e3", linewidth=3, linestyle='-',
                 label=f'Metropolis - QAH')
-    ax.plot(aho_sample_cdf[0], aho_sample_cdf[1], color="#4a2377", linewidth=3, linestyle='-',
+    ax.plot(aho_sample_cdf[0]*normalisation, aho_sample_cdf[1], color="#4a2377", linewidth=3, linestyle='-',
                 label=f'ECMC - QAH')
    
 
-    ax.set_xlabel(r"$y$", fontsize=40, weight='bold')
+    ax.set_xlabel(r"$y/|\mathbf{x}|^2$", fontsize=40, weight='bold')
     ax.set_ylabel(r"$ F_n \left( Y < y \right)$", fontsize=25, weight='bold')
     ax.tick_params(axis='both', which='major', labelsize=16)
 
 
-    legend_properties = {'weight':'bold'}
-    legend = ax.legend(fontsize=10, prop=legend_properties)
+    legend = ax.legend(fontsize=10, loc = "upper right")
     legend.get_frame().set_edgecolor('k')
     plt.tight_layout()
-    for tick in ax.get_xticklabels():
-        tick.set_fontweight('bold')
-    for tick in ax.get_yticklabels():
-        tick.set_fontweight('bold')
 
     #plt.show()
 
     ax.tick_params(direction="in", left="off",labelleft="off")
     plt.tight_layout()
-    plt.savefig("convergence_paper.pdf")
+    plt.savefig("convergence_paper__.pdf")
 
         
     fig, ax = plt.subplots(1,2, sharey=True)

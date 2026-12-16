@@ -29,6 +29,9 @@ def analytical_x2(mass, omega, N_tau, timestep):
                                                                                           (1 - auxilliary**N_tau))
 
 
+def iact_of_Nt(A, B, N_t):
+    return (N_t ** A) * np.exp(B)
+
 def main(x2_data_path, x2_data_path_metrop, N, propertime, mass, omega):
     r"""
     Produces plots comparing the numerical and analytical values of <x^2> for the 1D quantum harmonic oscillator
@@ -41,6 +44,7 @@ def main(x2_data_path, x2_data_path_metrop, N, propertime, mass, omega):
     omega = float(omega)
 
     timestep_data = np.load(os.path.join(x2_data_path, "x2_ecmc_0.npy"))[:, 1]
+    print(timestep_data)
     storage_arr = np.zeros((len(timestep_data), N))
     sorted_timestep = timestep_data[np.argsort(timestep_data)]
 
@@ -59,6 +63,8 @@ def main(x2_data_path, x2_data_path_metrop, N, propertime, mass, omega):
     x2_mean_arr = x2_mean_arr[sorted_timestep >= 0.01]
     err = np.std(storage_arr, axis=1)
     err = err[sorted_timestep >= 0.01]
+    iact_ecmc = iact_of_Nt(0.97, -2.864, 120/sorted_timestep)
+    err *= iact_ecmc
     sorted_timestep = sorted_timestep[sorted_timestep >= 0.01]
     sorted_N = propertime / sorted_timestep
     analytical_data = np.zeros(len(x2_mean_arr))
@@ -95,6 +101,9 @@ def main(x2_data_path, x2_data_path_metrop, N, propertime, mass, omega):
     x2_mean_arr_metrop = x2_mean_arr_metrop[sorted_timestep >= 0.01]
     metrop_err = np.std(storage_arr, axis=1)
     metrop_err = metrop_err[sorted_timestep >= 0.01]
+    iact_metrop = iact_of_Nt(3.034, -7.709, 120/sorted_timestep)
+    print(iact_metrop)
+    metrop_err *= iact_metrop
     sorted_timestep = sorted_timestep[sorted_timestep >= 0.01]
     sorted_N = propertime / sorted_timestep
     analytical_data = np.zeros(len(x2_mean_arr_metrop))
@@ -113,10 +122,7 @@ def main(x2_data_path, x2_data_path_metrop, N, propertime, mass, omega):
     legend.get_frame().set_edgecolor('k')
     legend.get_frame().set_lw(1.0)
 
-    for tick in ax.get_xticklabels():
-        tick.set_fontweight('bold')
-    for tick in ax.get_yticklabels():
-        tick.set_fontweight('bold')
+
 
     #ax.set_xscale("log")
     #ax.set_yscale("log")
@@ -142,11 +148,11 @@ def main(x2_data_path, x2_data_path_metrop, N, propertime, mass, omega):
     legend = ax.legend(loc='lower left', fontsize=15)
     legend.get_frame().set_edgecolor('k')
     legend.get_frame().set_lw(2.0)
-    ax.set_yticks([0.85, 0.9, 0.95, 1.0])
+    #ax.set_yticks([0.85, 0.9, 0.95, 1.0])
     ax.set_xscale("log")
 
     ax.set_xlabel(r"$N_{\tau}$", fontsize = 30)
-    ax.set_ylabel(r"$|\mathbf{x}|^2/\langle x^2 \rangle$", fontsize = 30)
+    ax.set_ylabel(r"$\overline{\langle x^2_j\rangle}_{\rm MC}/\overline{\langle x^2_j \rangle}_E$", fontsize = 30)
     plt.setp(ax.spines.values(), lw=1.5, color='black')
 
     plt.tight_layout()

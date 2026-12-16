@@ -19,24 +19,23 @@ strings = importlib.import_module("base.strings")
 
 def main(metrop_data, ecmc_data):
 
-    # /home/raichkel/super-aLby-private/src/output/iact_data/metropolis/001/0/checkpoint_00_sample_of_mean_squared_positions.npy
-    # /home/raichkel/super-aLby-private/src/output/iact_data/ecmc/001/0/checkpoint_00_sample_of_mean_squared_positions.npy
+
     metrop_mean_squared_sample = np.load(metrop_data)
 
     ecmc_mean_squared_sample = np.load(ecmc_data)
 
     fig, ax = plt.subplots(1,1, figsize=(7,5))
     sample_index_cutoff = 10000
-    ax.plot(np.arange(sample_index_cutoff), metrop_mean_squared_sample[:sample_index_cutoff], color = "#0d7d87", label ="Metropolis")
+    ax.plot(np.arange(sample_index_cutoff), metrop_mean_squared_sample[:sample_index_cutoff]/0.01, color = "#0d7d87", label ="Metropolis", linewidth=1.0)
 
-    ax.plot(np.arange(sample_index_cutoff), ecmc_mean_squared_sample[:sample_index_cutoff], color = "#f55f74", label = "ECMC")
-    ax.tick_params(direction="in", left="off",labelleft="off", axis='both', which='both', labelsize=13)
-    ax.set_xlabel("Sample index", fontsize = 25, weight = "bold")
-    ax.set_ylabel(r"$X^2$", fontsize = 25, weight = "bold")
-    legend_properties = {}
-    legend = fig.legend(loc  = (0.73, 0.21), prop=legend_properties)
+    ax.plot(np.arange(sample_index_cutoff), ecmc_mean_squared_sample[:sample_index_cutoff]/0.01, color = "#f55f74", label = "ECMC", linewidth=2.5)
+    ax.tick_params(direction="in", left="off",labelleft="off", axis='both', which='both', labelsize=20)
+    ax.set_xlabel("Sample index", fontsize = 25)
+    ax.set_ylabel(r"$\overline{(x_j/r_0)^2}$", fontsize = 30)
+    legend = ax.legend(loc  = "lower right", fontsize=15)
     legend.get_frame().set_edgecolor('k')
     legend.get_frame().set_lw(1.5)
+    plt.setp(ax.spines.values(), lw=1.5)
     
     plt.tight_layout()
     plt.savefig("trace.pdf")
