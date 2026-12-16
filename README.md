@@ -447,7 +447,9 @@ src/config_files/event_chain_monte_carlo_for_path_integral_quantum_mechanics/fig
 
 #### Figure 11
 1. Run each config file in [`src/config_files/event_chain_monte_carlo_for_path_integral_quantum_mechanics/fig11'](
-    src/config_files/event_chain_monte_carlo_for_path_integral_quantum_mechanics/fig11)
+src/config_files/event_chain_monte_carlo_for_path_integral_quantum_mechanics/fig11) n.b. that for large system sizes,
+it is necessary to run each config multipe times, in order to obtain an appropriate number of samples with which to
+calculate the IACT.
 2. When the simulations are finished, run the first sample analysis script for all ECMC data and for the QHO and QAH
 (the example here is for the QHO under asymmetric ECMC):
 `python3 src/sample_analysis/event_chain_monte_carlo_for_path_integral_quantum_mechanics/fig11_i.py src/config_files/event_chain_monte_carlo_for_path_integral_quantum_mechanics/fig11/qho/event_chain 0 10 0.01 <ECMC asymmetric QHO output`
