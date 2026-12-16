@@ -324,7 +324,8 @@ exec ./run_spawned_configs.sh
 This example is [config_files/convergence_tests/ising_potential/metropolis.sh](config_files/convergence_tests/ising_potential/metropolis.sh) 
 and accompanies [config_files/convergence_tests/ising_potential/metropolis.ini](config_files/convergence_tests/ising_potential/metropolis.ini),
 as set by `TEMPLATE_INI`.  The files are located in the same directory and have mirrored names.  We suggest applying 
-this convention to all configuration-bash file pairs.
+this convention to all configuration-bash file pairs.  We note that some of our projects have written once 
+configuration file for each repeated simulation, e.g. [Event-chain Monte Carlo for path-integral quantum mechanics](#event-chain-monte-carlo-for-path-integral-quantum-mechanics).
 
 ### Bash-file parameters
 
