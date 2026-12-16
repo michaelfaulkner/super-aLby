@@ -16,8 +16,9 @@ class QuantumHarmonicOscillatorPotential(WorldlinePotential):
         \delta\tau \sum_{i=1}^{N_{\tau}}[0.5 * m(x_{i+1} - x_i)^2 / (\delta\tau)^2 + 0.5 * m * \omega^2 * x_i^2],
         where m and \omega are the mass and frequency, respectively.
     """
-    def __init__(self, prefactor: float = 1.0, lattice_dimensionality: int = 1, mass: float = 1.0, omega_squared: float = 1.0,
-                 timestep: float = 0.1, cpp_implementation: bool = True, anharmonicity: float = 0.0):
+    def __init__(self, prefactor: float = 1.0, lattice_dimensionality: int = 1, mass: float = 1.0,
+                 omega_squared: float = 1.0, timestep: float = 0.1, cpp_implementation: bool = True,
+                 anharmonicity: float = 0.0, x_shift : float = 0.0, fixed_lifting_scheme : bool = True):
         r"""
         The constructor of the QuantumHarmonicOscillatorPotential class
 
@@ -63,7 +64,8 @@ class QuantumHarmonicOscillatorPotential(WorldlinePotential):
                                                                (4 * self._anharmonicity))
         else:
             self._magnitude_of_double_well_position = 0.0
-        
+        self._x_shift = x_shift
+        self._fixed_lifting_scheme = fixed_lifting_scheme
 
     def get_initial_positions(self):
         """
@@ -110,7 +112,7 @@ class QuantumHarmonicOscillatorPotential(WorldlinePotential):
 
             diff = cpp_qho.get_potential_difference(active_particle_position.item(),
                     west_neighbour_position.item(), east_neighbour_position.item(), self._mass, self._timestep, self._omega_squared,
-                    self._anharmonicity, candidate_position.item())
+                    self._anharmonicity, candidate_position.item(), self._x_shift)
             
             return diff
         
@@ -217,7 +219,7 @@ class QuantumHarmonicOscillatorPotential(WorldlinePotential):
                     positions[active_particle_index].item(), positions[worldline_neighbours[1]].item(),
                     positions[worldline_neighbours[0]].item(), self._mass, self._timestep, movement_direction,
                     self._anharmonicity, self._omega_squared, self._magnitude_of_double_well_position, kinetic_U_west,
-                                           kinetic_U_east, potential_U)
+                                           kinetic_U_east, potential_U, self._x_shift)
             
             return event.shortest_distance_to_next_event, event.vetoing_index, None
         
@@ -312,17 +314,30 @@ class QuantumHarmonicOscillatorPotential(WorldlinePotential):
         movement_direction : int
             The next active-particle direction of motion.
         """
-        initial_a = active_particle_index
-        initial_v = movement_direction
-  
-        if veto_index == active_particle_index:
-            movement_direction = movement_direction * -1
+
+        if self._fixed_lifting_scheme:
+            initial_a = active_particle_index
+            initial_v = movement_direction
+    
+            if veto_index == active_particle_index:
+                movement_direction *= -1
+            else:
+                active_particle_index = veto_index
+            if active_particle_index == initial_a and movement_direction == initial_v:
+                raise Exception("The same combination of active particle index and direction of motion has been chosen "
+                                "twice in a row.")
+            return active_particle_index, movement_direction
         else:
-            active_particle_index = veto_index
-        if active_particle_index == initial_a and movement_direction == initial_v:
-            raise Exception("The same combination of active particle index and direction of motion has been chosen "
-                            "twice in a row.")
-        return active_particle_index, movement_direction
+            if veto_index == active_particle_index:
+                movement_direction *= -1
+            elif np.random.uniform(0.0, 1.0) < 0.5:
+                # choose i, -v
+                movement_direction *= -1
+            else:
+                # choose veto_index, v
+                active_particle_index = veto_index
+        
+            return active_particle_index, movement_direction
 
     def update_position(self, positions, displacement_distance, active_particle_index, movement_direction):
         """

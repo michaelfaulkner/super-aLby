@@ -16,9 +16,11 @@ Hamiltonian and super-relativistic Monte Carlo (hence the name super-aLby, in re
 5. [Running multiple simulations](#running-multiple-simulations)
 6. [Checkpointing](#checkpointing)
 7. [Published works](#published-works)
-    1. [*Optimal sampling strategies in event-chain Monte Carlo*](#optimal-sampling-strategies-in-event-chain-monte-carlo)
-    2. [*Emergent electrostatics in planar XY spin models*](#emergent-electrostatics-in-planar-xy-spin-models)
-    3. [*Sampling algorithms in statistical physics*](#sampling-algorithms-in-statistical-physics)
+    1. [*Event-chain Monte Carlo for path-integral quantum mechanics* ](#event-chain-monte-carlo-for-path-integral-quantum-mechanics)
+    2. [*Optimal sampling strategies in event-chain Monte Carlo*](#optimal-sampling-strategies-in-event-chain-monte-carlo)
+    3. [*Emergent electrostatics in planar XY spin models*](#emergent-electrostatics-in-planar-xy-spin-models)
+    4. [*Sampling algorithms in statistical physics*](#sampling-algorithms-in-statistical-physics)
+
 
 ## Installation
 
@@ -322,7 +324,8 @@ exec ./run_spawned_configs.sh
 This example is [config_files/convergence_tests/ising_potential/metropolis.sh](config_files/convergence_tests/ising_potential/metropolis.sh) 
 and accompanies [config_files/convergence_tests/ising_potential/metropolis.ini](config_files/convergence_tests/ising_potential/metropolis.ini),
 as set by `TEMPLATE_INI`.  The files are located in the same directory and have mirrored names.  We suggest applying 
-this convention to all configuration-bash file pairs.
+this convention to all configuration-bash file pairs.  We note that some of our projects have written once 
+configuration file for each repeated simulation, e.g. [Event-chain Monte Carlo for path-integral quantum mechanics](#event-chain-monte-carlo-for-path-integral-quantum-mechanics).
 
 ### Bash-file parameters
 
@@ -377,6 +380,96 @@ this method outputs the configuration only when the current simulation has finis
 in the configuration file and run the simulation ten times.
 
 ## Published works
+
+### *Event-chain Monte Carlo for path-integral quantum mechanics* 
+This details how to make the figures presenting numerical results (Figures 5-11).
+
+#### Figure 5
+1. Run each config file in [`src/config_files/event_chain_monte_carlo_for_path_integral_quantum_mechanics/fig5'](src/config_files/event_chain_monte_carlo_for_path_integral_quantum_mechanics/fig5)
+2. When the simulations are finished, run the first sample analysis script: 
+`python3 src/sample_analysis/event_chain_monte_carlo_for_path_integral_quantum_mechanics/fig5_i.py src/config_files/event_chain_mote_carlo_for_path_integral_quantum_mechanics/fig5/<algorithm folder path> 0 10 0.01 <save folder path>`
+`3.0 False`
+for both Metropolis and ECMC.
+3. Run the second sample analysis script:
+`python3 src/sample_analysis/event_chain_monte_carlo_for_path_integral_quantum_mechanics/fig5_ii.py <save folder path`
+`for ECMC> <save folder path for Metropolis> 10 120 1.0 1.0`
+
+#### Figure 6
+
+1. Run each config file in [`src/config_files/event_chain_monte_carlo_for_path_integral_quantum_mechanics/fig6'](
+src/config_files/event_chain_monte_carlo_for_path_integral_quantum_mechanics/fig6)
+2. When the simulations are finished, run the sample analysis script: 
+`python3 src/sample_analysis/event_chain_monte_carlo_for_path_integral_quantum_mechanics/fig6.py src/config_files/event_chain_mote_carlo_for_path_integral_quantum_mechanics/fig6/event_chain_qho.ini `
+`/home/raichkel/super-aLby-private/src/config_files/event_chain_mote_carlo_for_path_integral_quantum_mechanics/`
+`fig6/event_chain_qah.ini src/config_files/event_chain_mote_carlo_for_path_integral_quantum_mechanics/fig6/`
+`metropolis_qho.ini src/config_files/event_chain_mote_carlo_for_path_integral_quantum_mechanics/fig6/metropolis_qah.ini`
+
+#### Figure 7
+
+1. Run each config file in [`src/config_files/event_chain_monte_carlo_for_path_integral_quantum_mechanics/fig7'](
+src/config_files/event_chain_monte_carlo_for_path_integral_quantum_mechanics/fig7)
+2. When the simulations are finished, run the sample analysis script: 
+`python3 src/sample_analysis/event_chain_monte_carlo_for_path_integral_quantum_mechanics/fig7.py output/`
+`event_chain_mote_carlo_for_path_integral_quantum_mechanics/fig7/metropolis/`
+`checkpoint_00_sample_of_mean_squared_positions.npy output/event_chain_mote_carlo_for_path_integral_quantum_mechanics/`
+`fig7/event_chain/checkpoint_00_sample_of_mean_squared_positions.npy`
+
+#### Figure 8
+1. Run each config file in [`src/config_files/event_chain_monte_carlo_for_path_integral_quantum_mechanics/fig8'](
+src/config_files/event_chain_monte_carlo_for_path_integral_quantum_mechanics/fig8)
+2. When the simulations are finished, run the sample analysis script:
+`python3 src/sample_analysis/event_chain_monte_carlo_for_path_integral_quantum_mechanics/fig8.py `
+`output/event_chain_monte_carlo_for_path_integral_quantum_mechanics/fig8/event_chain_symmetric/`
+`checkpoint_00_sample_of_event_active_particle_index.npy  output/`
+`event_chain_monte_carlo_for_path_integral_quantum_mechanics/fig8/event_chain_asymmetric/`
+`checkpoint_00_sample_of_event_active_particle_index.npy output/`
+`event_chain_monte_carlo_for_path_integral_quantum_mechanics/fig8/event_chain_symmetric/`
+`checkpoint_00_sample_of_event_particle_position.npy output/event_chain_monte_carlo_for_path_integral_quantum_mechanics`
+`/fig8/event_chain_asymmetric/checkpoint_00_sample_of_event_particle_position.npy  output/`
+`event_chain_monte_carlo_for_path_integral_quantum_mechanics/fig8/metropolis/checkpoint_00_sample_of_positions.npy 5000`
+
+#### Figure 9
+1. Run each config file in [`src/config_files/event_chain_monte_carlo_for_path_integral_quantum_mechanics/fig9'](
+src/config_files/event_chain_monte_carlo_for_path_integral_quantum_mechanics/fig9)
+2. When the simulations are finished, run the first sample analysis script:
+`python3 src/sample_analysis/event_chain_monte_carlo_for_path_integral_quantum_mechanics/fig9_i.py src/config_files/event_chain_monte_carlo_for_path_integral_quantum_mechanics/fig9 1 300 10 <output directory>`
+3. Then run the final sample analysis script: 
+`python3 src/sample_analysis/event_chain_monte_carlo_for_path_integral_quantum_mechanics/fig9_ii.py <output directory>`
+`120 300`
+
+#### Figure 10
+1. Run each config file in [`src/config_files/event_chain_monte_carlo_for_path_integral_quantum_mechanics/fig10'](
+src/config_files/event_chain_monte_carlo_for_path_integral_quantum_mechanics/fig10)
+2. When the simulations are finished, run the sample analysis script:
+`python3 src/sample_analysis/event_chain_monte_carlo_for_path_integral_quantum_mechanics/fig10.py`
+`output/event_chain_mote_carlo_for_path_integral_quantum_mechanics/fig10/metropolis/`
+`checkpoint_00_sample_of_positions.npy output/event_chain_mote_carlo_for_path_integral_quantum_mechanics/fig10`
+`/event_chain/checkpoint_00_sample_of_positions.npy`
+
+#### Figure 11
+1. Run each config file in [`src/config_files/event_chain_monte_carlo_for_path_integral_quantum_mechanics/fig11'](
+src/config_files/event_chain_monte_carlo_for_path_integral_quantum_mechanics/fig11) n.b. that for large system sizes,
+it is necessary to run each config multipe times, in order to obtain an appropriate number of samples with which to
+calculate the IACT.
+2. When the simulations are finished, run the first sample analysis script for all ECMC data and for the QHO and QAH
+(the example here is for the QHO under asymmetric ECMC):
+`python3 src/sample_analysis/event_chain_monte_carlo_for_path_integral_quantum_mechanics/fig11_i.py src/config_files/event_chain_monte_carlo_for_path_integral_quantum_mechanics/fig11/qho/event_chain 0 10 0.01 <ECMC asymmetric QHO output`
+`folder> 3.0`
+3. Then run the second sample analysis script for all Metropolis data and for the QHO and QAH (the example here is for
+the QHO under Metropolis):
+`python3 src/sample_analysis/event_chain_monte_carlo_for_path_integral_quantum_mechanics/fig11_ii.py src/config_files/event_chain_monte_carlo_for_path_integral_quantum_mechanics/fig11/qho/metrop 0 10 0.01 <Metropolis QHO output folder>`
+`3.0`
+4. Then run the third sample analysis script for all ECMC data for the QHO and QAH (the example here is for the QHO
+under asymmetric ECMC):
+`python3 src/sample_analysis/event_chain_monte_carlo_for_path_integral_quantum_mechanics/fig11_iii.py src/config_files/event_chain_monte_carlo_for_path_integral_quantum_mechanics/fig11/qho/event_chain 0 10 0.01 3.0`
+`mean_event_rate_asymmetric` 
+5. Then run the final sample anaylsis script:
+`python3 src/sample_analysis/event_chain_monte_carlo_for_path_integral_quantum_mechanics/fig11_iii.py <Metropolis QHO`
+`output folder> <ECMC asymmetric QHO output folder> <ECMC symmetric QHO output folder> 10 120 <ECMC QHO asymmetric`
+`event rate data> <ECMC QHO symmetric event rate data> <Metropolis QAH output folder> <ECMC asymmetric QAH output`
+`folder> <ECMC symmetric QAH output folder> <ECMC QAH asymmetric event rate data> <ECMC QAH symmetric event rate data>`
+
+
 
 ### *Optimal sampling strategies in event-chain Monte Carlo*
 From [\[Gulliford2026\]](https://doi.org/10.48550/arXiv.2610.01659) 
@@ -477,3 +570,4 @@ in the [README](https://github.com/michaelfaulkner/xy-type-models/blob/main/READ
 [xy-type-models](https://github.com/michaelfaulkner/xy-type-models) into super-aLby.
 
 All other figures are either TikZ-based or some heuristic curve made using matplotlib in a simple Python script.
+

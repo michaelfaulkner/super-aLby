@@ -89,6 +89,7 @@ class MetropolisMediator(DiffusiveMediator):
                     np.exp(- potential_difference / self._temperature)):
                 self._positions[active_particle_index] = candidate_position
                 self._number_of_accepted_trajectories += 1
+       
 
     def _proposal_dynamics_adaptor(self):
         """Tunes the size of either the numerical integration step or the width of the proposal distribution."""
@@ -111,3 +112,5 @@ class MetropolisMediator(DiffusiveMediator):
                 print(f"Final width of noise distribution = {self._noise_distribution.width_of_noise_distribution}")
             else:
                 print(f"Width of noise distribution = {self._noise_distribution.width_of_noise_distribution}")
+      
+

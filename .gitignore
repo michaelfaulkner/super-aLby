@@ -15,6 +15,7 @@ src/sample_analysis/quantum_harmonic_oscillator_analysis.py
 src/vals_0.txt
 src/config_files/factor_fields*
 src/config_files/qho_iact
+src/config_files/anharmonic
 settings.json
 c_cpp_properties.json
 src/config_files/hpc
@@ -91,3 +92,16 @@ vals1.txt
 # helper filesfor HPC
 src/generate_bash_scripts.py
 src/generate_configs.py
+
+
+# VSCode
+.vscode/
+
+# .so files
+*.so
+
+super-alby
+*super-alby
+
+run_spawned_configs_alt.sh
+example.sh

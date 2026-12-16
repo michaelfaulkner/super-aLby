@@ -297,3 +297,20 @@ def extract_index(path):
     import re
     match = re.search(r'_(\d+)/job_', path)
     return int(match.group(1)) if match else -1
+
+
+def read_variable_from_sh_file(sh_file_string, variable_name):
+    with open(sh_file_string) as f:
+        for line in f:
+            line = line.strip()
+            if line.startswith("export ") and "=" in line:
+                key, val = line.replace("export ", "", 1).split("=", 1)
+                if key.strip() == variable_name:
+                    return val.strip()
+    raise KeyError(f"{variable_name} not found in {sh_file_string}")
+
+
+def extract_index(path):
+    import re
+    match = re.search(r'_(\d+)/job_', path)
+    return int(match.group(1)) if match else -1
