@@ -399,20 +399,20 @@ for both Metropolis and ECMC.
 1. Run each config file in [`src/config_files/event_chain_monte_carlo_for_path_integral_quantum_mechanics/fig6'](
 src/config_files/event_chain_monte_carlo_for_path_integral_quantum_mechanics/fig6)
 2. When the simulations are finished, run the sample analysis script: 
-`python3 src/sample_analysis/event_chain_monte_carlo_for_path_integral_quantum_mechanics/fig6.py src/config_files/event_chain_mote_carlo_for_path_integral_quantum_mechanics/fig6/event_chain_qho.ini 
-/home/raichkel/super-aLby-private/src/config_files/event_chain_mote_carlo_for_path_integral_quantum_mechanics/
-fig6/event_chain_qah.ini src/config_files/event_chain_mote_carlo_for_path_integral_quantum_mechanics/fig6/
-metropolis_qho.ini src/config_files/event_chain_mote_carlo_for_path_integral_quantum_mechanics/fig6/metropolis_qah.ini'
+`python3 src/sample_analysis/event_chain_monte_carlo_for_path_integral_quantum_mechanics/fig6.py src/config_files/event_chain_mote_carlo_for_path_integral_quantum_mechanics/fig6/event_chain_qho.ini `
+`/home/raichkel/super-aLby-private/src/config_files/event_chain_mote_carlo_for_path_integral_quantum_mechanics/`
+`fig6/event_chain_qah.ini src/config_files/event_chain_mote_carlo_for_path_integral_quantum_mechanics/fig6/`
+`metropolis_qho.ini src/config_files/event_chain_mote_carlo_for_path_integral_quantum_mechanics/fig6/metropolis_qah.ini`
 
 #### Figure 7
 
 1. Run each config file in [`src/config_files/event_chain_monte_carlo_for_path_integral_quantum_mechanics/fig7'](
 src/config_files/event_chain_monte_carlo_for_path_integral_quantum_mechanics/fig7)
 2. When the simulations are finished, run the sample analysis script: 
-`python3 src/sample_analysis/event_chain_monte_carlo_for_path_integral_quantum_mechanics/fig7.py output/
-event_chain_mote_carlo_for_path_integral_quantum_mechanics/fig7/metropolis/
-checkpoint_00_sample_of_mean_squared_positions.npy output/event_chain_mote_carlo_for_path_integral_quantum_mechanics/
-fig7/event_chain/checkpoint_00_sample_of_mean_squared_positions.npy'
+`python3 src/sample_analysis/event_chain_monte_carlo_for_path_integral_quantum_mechanics/fig7.py output/`
+`event_chain_mote_carlo_for_path_integral_quantum_mechanics/fig7/metropolis/`
+`checkpoint_00_sample_of_mean_squared_positions.npy output/event_chain_mote_carlo_for_path_integral_quantum_mechanics/`
+`fig7/event_chain/checkpoint_00_sample_of_mean_squared_positions.npy`
 
 #### Figure 8
 1. Run each config file in [`src/config_files/event_chain_monte_carlo_for_path_integral_quantum_mechanics/fig8'](
