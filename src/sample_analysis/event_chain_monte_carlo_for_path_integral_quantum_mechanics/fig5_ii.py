@@ -150,7 +150,7 @@ def main(x2_data_path, x2_data_path_metrop, N, propertime, mass, omega):
     ax.set_xscale("log")
 
     ax.set_xlabel(r"$N_{\tau}$", fontsize = 30)
-    ax.set_ylabel(r"$\langle|\mathbf{x}|^2\rangle_{MC}/\widebar{\langle x^2_j \rangle}$", fontsize = 30)
+    ax.set_ylabel(r"$\overline{\langle x^2_j\rangle}_{\rm MC, \it n}/\overline{\langle x^2_j \rangle}_{\rm E}$", fontsize = 30)
     plt.setp(ax.spines.values(), lw=1.5, color='black')
 
     plt.tight_layout()

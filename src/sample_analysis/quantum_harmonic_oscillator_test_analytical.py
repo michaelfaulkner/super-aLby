@@ -64,7 +64,6 @@ def main(x2_data_path, x2_data_path_metrop, N, propertime, mass, omega):
     err = np.std(storage_arr, axis=1)
     err = err[sorted_timestep >= 0.01]
     iact_ecmc = iact_of_Nt(0.97, -2.864, 120/sorted_timestep)
-    err *= iact_ecmc
     sorted_timestep = sorted_timestep[sorted_timestep >= 0.01]
     sorted_N = propertime / sorted_timestep
     analytical_data = np.zeros(len(x2_mean_arr))
@@ -103,7 +102,6 @@ def main(x2_data_path, x2_data_path_metrop, N, propertime, mass, omega):
     metrop_err = metrop_err[sorted_timestep >= 0.01]
     iact_metrop = iact_of_Nt(3.034, -7.709, 120/sorted_timestep)
     print(iact_metrop)
-    metrop_err *= iact_metrop
     sorted_timestep = sorted_timestep[sorted_timestep >= 0.01]
     sorted_N = propertime / sorted_timestep
     analytical_data = np.zeros(len(x2_mean_arr_metrop))
@@ -152,7 +150,7 @@ def main(x2_data_path, x2_data_path_metrop, N, propertime, mass, omega):
     ax.set_xscale("log")
 
     ax.set_xlabel(r"$N_{\tau}$", fontsize = 30)
-    ax.set_ylabel(r"$\overline{\langle x^2_j\rangle}_{\rm MC}/\overline{\langle x^2_j \rangle}_E$", fontsize = 30)
+    ax.set_ylabel(r"$\overline{\langle x^2_j\rangle}_{\rm MC, \it n}/\overline{\langle x^2_j \rangle}_{\rm E}$", fontsize = 30)
     plt.setp(ax.spines.values(), lw=1.5, color='black')
 
     plt.tight_layout()
