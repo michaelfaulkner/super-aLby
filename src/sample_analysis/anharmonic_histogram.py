@@ -16,26 +16,20 @@ strings = importlib.import_module("base.strings")
 matplotlib.rcParams['mathtext.fontset'] = 'cm'
 
 def main(config_file_string):
-
     config = parsing.read_config(parsing.parse_options([config_file_string]).config_file)
     (config_file_mediator, potential, _, samplers, sample_directory, temperature, number_of_equilibration_iterations,
      _, number_of_particles, size_of_particle_space) = helper_methods.get_basic_config_data(config_file_string)
-    
 
     thinning_level = None
     position_sample = sample_getter.get_positions(sample_directory, temperature, 0, number_of_particles,
                                                   number_of_equilibration_iterations, thinning_level=thinning_level)
-    print(np.shape(position_sample))
     
     mod_squared_position = np.square(np.abs(position_sample))
-    
     timestep = parsing.get_value(config, strings.to_camel_case(potential), "timestep")
     mass = parsing.get_value(config, strings.to_camel_case(potential), "mass")
     omega_squared = parsing.get_value(config, strings.to_camel_case(potential), "omega_squared")
     anharmonicity = parsing.get_value(config, strings.to_camel_case(potential), "anharmonicity")
     bottom_of_well = np.sqrt(-mass * omega_squared/ 4 * anharmonicity)
-    
-   
 
     fig, ax = plt.subplots(1,1)
     ax.hist(position_sample.flatten(), bins = 50, density = True)
@@ -44,9 +38,6 @@ def main(config_file_string):
     lims = ax.get_ylim()
     ax.vlines(bottom_of_well, lims[0], lims[1], color = "gray")
     ax.vlines(-bottom_of_well, lims[0], lims[1], color = "gray")
-
-
-
     plt.savefig("anharmonic_hist_w125_dt0025.png")
 
 

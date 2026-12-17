@@ -13,17 +13,13 @@ parsing = importlib.import_module("base.parsing")
 strings = importlib.import_module("base.strings")
 
 def main(config_folder, min_N, max_N, min_iter, max_iter, savefile):
-
     min_N = int(min_N)
     max_N = int(max_N)
     min_iter = float(min_iter)
     max_iter = float(max_iter)
-
     mean_events_data = np.zeros((max_N+1, len(os.listdir(config_folder))))
 
-
     for N_index in range(min_N, max_N):
-
         for index, folder in enumerate(os.listdir(config_folder)):
             config_file_string = os.path.join(
                 config_folder, folder, f"{N_index}.ini")
@@ -42,9 +38,6 @@ def main(config_folder, min_N, max_N, min_iter, max_iter, savefile):
             with open(filepath, "r") as file:
                 data = json.load(file)
 
- 
             mean_events_data[index, N_index + 1] = data["mean_event_rate"].copy()
 
     np.savetxt(os.path.join(sample_directory, f"{savefile}.csv"), mean_events_data, delimiter = ",")
-
-

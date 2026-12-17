@@ -20,10 +20,8 @@ strings = importlib.import_module("base.strings")
 def main(config_folder, min, max, save_folder, sampler_name):
     min = int(min)
     max = int(max)
-
     iact_repeats = np.zeros((max - min))
     for iact_index in range(min, max):
-
         config_file_string = os.path.join(
             config_folder, f"{iact_index}.ini")
         print(config_file_string)
@@ -42,24 +40,19 @@ def main(config_folder, min, max, save_folder, sampler_name):
         thinning_level = None
 
         if "fourier_mode_amplitude_sampler" in sampler_name:
-            sample_for_iact = sample_getter.get_fourier_mode_amplitude(sample_directory, temperature, 0, number_of_particles,
-                            number_of_equilibration_iterations, thinning_level=thinning_level)
+            sample_for_iact = sample_getter.get_fourier_mode_amplitude(
+                sample_directory, temperature, 0, number_of_particles, number_of_equilibration_iterations,
+                thinning_level=thinning_level)
         elif "standard_mean_position_sampler" in sampler_name:
             sample_for_iact = sample_getter.get_mean_positions(sample_directory, temperature, 0, number_of_particles,
-                            number_of_equilibration_iterations, thinning_level=thinning_level)
-        
+                                                               number_of_equilibration_iterations,
+                                                               thinning_level=thinning_level)
         if len(np.shape(sample_for_iact)) > 1:
             sample_for_iact = sample_for_iact[:,0]
 
-
         iact, acf = get_iact_and_acf(sample_for_iact[:])
-
         print(f"{iact_index} iact = {iact}")
-
         iact_repeats[iact_index] = iact
-
-
-
         np.save(f"output/{save_folder}/iact.npy", iact_repeats)
 
 
