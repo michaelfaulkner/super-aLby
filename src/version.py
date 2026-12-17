@@ -1,2 +1,2 @@
 """Module that stores the version of the super-aLby application."""
-version = "2.1.0"
+version = "2.1.1"
