@@ -35,7 +35,8 @@ class TemperedGrandCanonicalKernel(GrandCanonicalKernel):
     def __init__(self, ghost_coupling_bias: GhostCouplingBias = NoGhostCouplingBias(), log_activity: float = 0.0,
                  parked_length: float = 2.0, normalised_distance_between_coupling_moves: float = 0.05,
                  mean_coupling_move_length: float = 2.0, compression_flow: bool = False,
-                 compression_window: int = None, maximum_free_length_fraction_per_step: float = 0.25):
+                 compression_window: int = None, maximum_free_length_fraction_per_step: float = 0.25,
+                 proposals_per_thinning_step: float = 3.0):
         """
         The constructor of the TemperedGrandCanonicalKernel class.
 
@@ -60,6 +61,9 @@ class TemperedGrandCanonicalKernel(GrandCanonicalKernel):
         maximum_free_length_fraction_per_step : float, optional
             Largest fraction of the free length |F| a thinning step of the compression-flow reversal rate may use
             when it moves F towards 0 (between 0.0 and 1.0).  It only tunes the speed of the thinning, never the sampled distribution.
+        proposals_per_thinning_step : float, optional
+            Largest expected number of proposals (bound x step length) in one thinning step of the compression-flow
+            reversal rate. Longer steps are halved until below it.
 
         Raises
         ------
@@ -69,6 +73,8 @@ class TemperedGrandCanonicalKernel(GrandCanonicalKernel):
             If compression_window is negative.
         base.exceptions.ConfigurationError
             If maximum_free_length_fraction_per_step is not between 0.0 and 1.0.
+        base.exceptions.ConfigurationError
+            If proposals_per_thinning_step is not greater than 0.0.
         """
         super().__init__()
         if not isinstance(ghost_coupling_bias, GhostCouplingBias):
@@ -94,14 +100,17 @@ class TemperedGrandCanonicalKernel(GrandCanonicalKernel):
         self._compression_flow = compression_flow
         self._compression_window = compression_window
         self._maximum_free_length_fraction_per_step = maximum_free_length_fraction_per_step
-        self._flow_region = None  # Which segment of lambda space we are in
-        self._synchronised_coupling = None  # Lambda that the stored positions currently correspond to
-        self._flow_chain = None  # (left wall index, mover indices, right wall index)
-        self._flow_rate_constant = None  # J(lambda) = self._flow_rate_constant / self._free_length(lambda)
+        if proposals_per_thinning_step <= 0.0:
+            raise ConfigurationError(f"Give proposals_per_thinning_step > 0.0 in {self.__class__.__name__}.")
+        self._proposals_per_thinning_step = proposals_per_thinning_step
+        self._compression_stage = None  # Stage of the flow: None (parked), "ghost_only" (below the split) or "window"
+        self._positions_coupling = None  # Lambda that the stored positions currently correspond to
+        self._window_rows = None  # (left wall row, moving rows in ring order, right wall row)
+        self._squeeze_constant = None  # J(lambda) = squeeze constant / free length (n c, or n sigma for hard rods)
         self._free_length = None  # Empty space in window, at the synchronised coupling
         self._free_length_slope = None  # Decrease in free length per unit lambda
-        self._flow_lowest_coupling = None  # Lowest lambda in current interval
-        self._flow_highest_coupling = None  # Highest lambda in current interval
+        self._state_valid_from_coupling = None  # Lowest lambda at which the potential's compression state is valid
+        self._state_valid_to_coupling = None  # Highest lambda at which the potential's compression state is valid
         self._activity_times_volume = None
         self._coupling_direction = 1  # Lambda space velocity
         self._last_extreme = None
@@ -196,31 +205,29 @@ class TemperedGrandCanonicalKernel(GrandCanonicalKernel):
                 else:
                     self._count("coupling_thinning_rejections")
 
-    def _get_compression_region(self):
+    def _get_compression_stage(self):
         if self._potential.ghost_coupling < -1.0 or (self._potential.ghost_coupling == -1.0 and
                                                      self._coupling_direction < 0):
             return None
         if (self._potential.ghost_coupling < self._potential.compression_split or
                 (self._potential.ghost_coupling == self._potential.compression_split and self._coupling_direction < 0)):
-            return "inner"
-        return "outer"
+            return "ghost_only"
+        return "window"
 
     def _run_compression_moves(self, positions, active_particle_index, remaining_coupling_length):
         """
-        Coupling moves with the compression flow.  While the ghost interacts, lambda moves
-        together with its neighbourhood: growing lambda scales the free gaps of the moving rows down, so no hard wall is
-        ever hit, and shrinking lambda scales them up.  The flow changes the configuration volume at the relative rate
-        J = rate_constant / free_length per unit lambda, so lambda reverses at rate
-        [v_lambda (beta dU/dlambda + J - g(lambda))]^+, only where the neighbourhood
-        is denser (growing) or more dilute (shrinking) than the bias expects.  The particles are
-        moved lazily, at the end of the coupling moves, at lambda = compression_split and lambda = -1, and before
-        jumps.
+        Coupling moves with the compression flow.  While the ghost interacts, lambda moves together with its
+        neighbourhood. Growing lambda scales the free gaps of the moving rows down, so no hard wall is ever hit, and
+        shrinking lambda scales them up.  The flow changes the configuration volume at the relative rate
+        J = squeeze constant / free length per unit lambda, so lambda reverses at rate
+        [v_lambda (beta dU/dlambda + J - g(lambda))]^+, only where the neighbourhood is denser (growing) or more dilute
+        (shrinking) than the bias expects.  The reversals are sampled by thinning, one step of lambda at a time.
         """
         potential = self._potential
         self._set_up_compression_flow(positions)
         while True:
             coupling, direction = potential.ghost_coupling, self._coupling_direction
-            if self._flow_region is None:  # Parked ghost, lambda moves freely to -1 or to -1-parked_length
+            if self._compression_stage is None:  # Parked ghost, lambda moves freely to -1 or to -1-parked_length
                 parked_interval_end = -1.0 if direction > 0 else self._lowest_coupling
                 if remaining_coupling_length < abs(parked_interval_end - coupling):
                     potential.ghost_coupling = coupling + direction * remaining_coupling_length
@@ -231,29 +238,15 @@ class TemperedGrandCanonicalKernel(GrandCanonicalKernel):
                     positions, active_particle_index = self._attempt_deletion(positions, active_particle_index)
                 self._set_up_compression_flow(positions)
                 continue
-            # Free space could have shrunk since last sync. F(lambda_new) = F(lambda_0) + sigma(lambda_new-lambda_0).
-            current_free_length = self._free_length - self._free_length_slope * (coupling - self._synchronised_coupling)
-            target = self._flow_highest_coupling if direction > 0 else self._flow_lowest_coupling
-            step_length = min(abs(target - coupling), potential.get_compression_step_cap(coupling, direction))
-            if direction * current_free_length > 0.0:
-                # F moves towards 0 (growing with F > 0, or shrinking with F < 0, which soft spheres allow): use at
-                # most a given fraction of |F| per step.  Protects against a step crossing F = 0, where J diverges.
-                step_length = min(step_length, self._maximum_free_length_fraction_per_step *
-                                  abs(current_free_length) / self._free_length_slope)
-            step_end_coupling = coupling + direction * step_length
-            smallest_slope, largest_slope = self._bias.get_slope_range(min(coupling, step_end_coupling),
-                                                                       max(coupling, step_end_coupling))
-            slope_bound = smallest_slope if direction > 0 else -largest_slope
-            # Bound the lambda reversal rate [v_lambda (beta dU/dlambda + J - g(lambda))]^+ over the whole step, halving
-            # the step until at most 3 proposals are expected (a loose soft-sphere energy bound makes long steps costly)
-            while True:
-                step_end_free_length = current_free_length - direction * self._free_length_slope * step_length
-                bound = max(potential.get_compression_energy_rate_bound(coupling, step_length, direction) +
-                            direction * self._flow_rate_constant / step_end_free_length - slope_bound, 0.0)
-                if bound * step_length <= 3.0 or step_length < 1.0e-12:
-                    break
-                step_length *= 0.5
-            step_end_coupling = coupling + direction * step_length
+            # Free space could have shrunk since last sync. F(lambda_new) = F(lambda_0) + F'(lambda_new-lambda_0).
+            current_free_length = self._free_length - self._free_length_slope * (coupling - self._positions_coupling)
+            step_length, bound = self._choose_compression_step(coupling, direction, current_free_length)
+            """A step that reaches the edge of the compression state ends exactly on it (coupling + direction x
+                distance can round past it), so that the edge tests below recognise it."""
+            target = self._state_valid_to_coupling if direction > 0 else self._state_valid_from_coupling
+            step_end_coupling = target if step_length >= abs(target - coupling) else coupling + direction * step_length
+            """Race, in lambda travel: (0) the end of this phase's lambda budget, (1) the end of the step, (2) a
+                reversal proposal at the rate bound and (3) a proposal of the tail factor (soft spheres only)."""
             proposal = -np.log(np.random.uniform(0.0, 1.0)) / bound if bound > 0.0 else np.inf
             tail_bound = potential.get_compression_tail_rate_bound()
             candidates = [remaining_coupling_length, step_length, proposal,
@@ -265,11 +258,11 @@ class TemperedGrandCanonicalKernel(GrandCanonicalKernel):
             if choice == 0:  # Lambda budget runs out, return to particle space.
                 self._move_particles_along_compression_flow(positions)
                 return positions, active_particle_index
-            if choice == 2:  # J - g term triggered. Perform thinning step.
+            if choice == 2:  # Thinning: reverse with probability (true rate at the proposal) / bound
                 proposal_free_length = current_free_length - direction * self._free_length_slope * step
                 rate = (potential.get_compression_energy_rate(potential.ghost_coupling, direction) +
-                        direction * (self._flow_rate_constant / proposal_free_length -
-                                     self._bias.get_slope(potential.ghost_coupling, direction)))  # Rate at proposal
+                        direction * (self._squeeze_constant / proposal_free_length -
+                                     self._bias.get_slope(potential.ghost_coupling, direction)))
                 if np.random.uniform(0.0, 1.0) * bound < rate:
                     self._count("compression_flips")
                     self._coupling_direction = -direction
@@ -283,6 +276,7 @@ class TemperedGrandCanonicalKernel(GrandCanonicalKernel):
                 else:
                     self._count("compression_tail_rejections")
                 continue
+            """(1) End of the step: insert at lambda = 1; rebuild the flow at -1, the split or the state's edges."""
             potential.ghost_coupling = step_end_coupling
             if direction > 0 and step_end_coupling >= 1.0:
                 self._move_particles_along_compression_flow(positions)
@@ -290,46 +284,75 @@ class TemperedGrandCanonicalKernel(GrandCanonicalKernel):
                 positions = self._attempt_insertion(positions)
                 if len(positions) != number_of_rows:  # Was insertion accepted?
                     self._set_up_compression_flow(positions)
-            elif step_end_coupling in (-1.0, potential.compression_split, self._flow_lowest_coupling,
-                                       self._flow_highest_coupling):
+            elif step_end_coupling in (-1.0, potential.compression_split, self._state_valid_from_coupling,
+                                       self._state_valid_to_coupling):
                 self._move_particles_along_compression_flow(positions)
                 self._set_up_compression_flow(positions)
 
+    def _choose_compression_step(self, coupling, direction, current_free_length):
+        """
+        Returns (step_length, bound), the next thinning step through lambda space and an upper bound of the reversal rate
+        [v_lambda (beta dU/dlambda + J - g)]^+ across the step. The step ends at the edge of the potential's compression
+        state at the latest, respects the potential's step cap and never takes F more than a fraction of the way to 0
+        (J diverges there). It is then halved until at most proposals_per_thinning_step proposals are expected.
+        """
+        potential = self._potential
+        target = self._state_valid_to_coupling if direction > 0 else self._state_valid_from_coupling
+        step_length = min(abs(target - coupling), potential.get_compression_step_cap(coupling, direction))
+        if direction * current_free_length > 0.0:
+            # F moves towards 0 (growing with F > 0, or shrinking with F < 0, which soft spheres allow). Using at
+            # most a given fraction of |F| per step protects against a step crossing F = 0, where J diverges.
+            step_length = min(step_length, self._maximum_free_length_fraction_per_step *
+                              abs(current_free_length) / self._free_length_slope)
+        """The largest -v g on the longest step also bounds it on every shorter (halved) step."""
+        step_end_coupling = coupling + direction * step_length
+        smallest_slope, largest_slope = self._bias.get_slope_range(min(coupling, step_end_coupling),
+                                                                   max(coupling, step_end_coupling))
+        slope_bound = smallest_slope if direction > 0 else -largest_slope
+        """Bound = energy bound on the step + J at the step end (its largest value) - v g; halve the step while the
+            expected number of proposals, bound x step, is too large."""
+        while True:
+            step_end_free_length = current_free_length - direction * self._free_length_slope * step_length
+            bound = max(potential.get_compression_energy_rate_bound(coupling, step_length, direction) +
+                        direction * self._squeeze_constant / step_end_free_length - slope_bound, 0.0)
+            if bound * step_length <= self._proposals_per_thinning_step or step_length < 1.0e-12:
+                break
+            step_length *= 0.5
+        return step_length, bound
+
     def _set_up_compression_flow(self, positions):
         """Sets up the flow of the region lambda is in (or entering) through the current positions."""
-        self._flow_region = self._get_compression_region()
-        self._synchronised_coupling = self._potential.ghost_coupling
-        if self._flow_region is None:  # Not in compression flow region
+        self._compression_stage = self._get_compression_stage()  # Identify if in compression flow stage or not
+        self._positions_coupling = self._potential.ghost_coupling
+        if self._compression_stage is None:  # Not in compression flow region
             return
         lowest, highest = (-1.0, self._potential.compression_split) if (
-                self._flow_region == "inner") else (self._potential.compression_split, 1.0)
+                self._compression_stage == "ghost_only") else (self._potential.compression_split, 1.0)
         if len(positions) == 1:  # No real particles, the ghost grows freely
-            self._flow_chain, self._flow_rate_constant = None, 0.0
+            self._window_rows, self._squeeze_constant = None, 0.0
             self._free_length, self._free_length_slope = np.inf, 1.0
             velocities = np.array([0.0])
         else:
-            window = self._compression_window if self._flow_region == "outer" else 0
-            self._flow_chain = self._potential.get_compression_chain(positions, window)
-            (self._flow_rate_constant, self._free_length, self._free_length_slope,
-             velocities) = self._potential.get_compression_flow(positions, self._flow_chain,
+            window = self._compression_window if self._compression_stage == "window" else 0
+            self._window_rows = self._potential.get_compression_chain(positions, window)
+            (self._squeeze_constant, self._free_length, self._free_length_slope,
+             velocities) = self._potential.get_compression_flow(positions, self._window_rows,
                                                                 self._potential.ghost_coupling)
-            """F < 0 is allowed (soft spheres closer than the reference spacing): the flow is still invertible,
-                J = rate_constant / F < 0, and lambda never crosses F = 0, where |J| diverges."""
             if self._free_length == 0.0:
                 raise RuntimeError(f"The compression flow has zero free length: reduce the compression_contact of "
                                    f"{self._potential.__class__.__name__}.")
-        self._flow_lowest_coupling, self._flow_highest_coupling = self._potential.prepare_compression(
+        self._state_valid_from_coupling, self._state_valid_to_coupling = self._potential.prepare_compression(
             positions, velocities, self._potential.ghost_coupling, lowest, highest, self._temperature)
 
     def _move_particles_along_compression_flow(self, positions):
         """Moves the particles along the flow to the current lambda."""
         potential = self._potential
-        if (self._flow_region is not None and self._flow_chain is not None and
-                potential.ghost_coupling != self._synchronised_coupling):
-            potential.apply_compression(positions, self._flow_chain, self._synchronised_coupling,
+        if (self._compression_stage is not None and self._window_rows is not None and
+                potential.ghost_coupling != self._positions_coupling):
+            potential.apply_compression(positions, self._window_rows, self._positions_coupling,
                                         potential.ghost_coupling)
-            self._free_length -= self._free_length_slope * (potential.ghost_coupling - self._synchronised_coupling)
-        self._synchronised_coupling = potential.ghost_coupling
+            self._free_length -= self._free_length_slope * (potential.ghost_coupling - self._positions_coupling)
+        self._positions_coupling = potential.ghost_coupling
 
     def _attempt_insertion(self, positions):
         """Insertion attempt when lambda reaches 1 while growing."""
@@ -389,6 +412,7 @@ class TemperedGrandCanonicalKernel(GrandCanonicalKernel):
                 "mean_coupling_move_length": self._mean_coupling_move_length,
                 "compression_flow": self._compression_flow, "compression_window": self._compression_window,
                 "maximum_free_length_fraction_per_step": self._maximum_free_length_fraction_per_step,
+                "proposals_per_thinning_step": self._proposals_per_thinning_step,
                 "potential": self._potential.get_description(),
                 "bias": self._bias.get_description(),
                 "statistics": self._statistics}

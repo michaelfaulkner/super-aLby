@@ -293,8 +293,8 @@ class GrandCanonicalPotential(EuclideanSubspacePotential, metaclass=ABCMeta):
         return order[number_of_real_particles - 1 - window], movers, order[window]
 
     def _get_compression_gaps(self, positions, chain, coupling):
-        """Returns the excess gaps between consecutive rows of the chain (from the left wall to the right wall), which
-        gaps belong to the ghost, and the reference contact distances at the given coupling."""
+        """Returns the excess gaps between consecutive rows of the chain (from the left wall to the right wall: spacing
+        minus the reference contact), which gaps touch the ghost, and the reference contacts at the given coupling."""
         left_wall, movers, right_wall = chain
         length = size_of_particle_space[0]
         contact = self.get_compression_contact()
@@ -302,24 +302,26 @@ class GrandCanonicalPotential(EuclideanSubspacePotential, metaclass=ABCMeta):
         span = np.mod(positions[right_wall, 0] - positions[left_wall, 0], length)
         if right_wall == left_wall:
             span = length
-        ghost_pairs = np.zeros(len(movers) + 1, dtype=bool)
+        ghost_gaps = np.zeros(len(movers) + 1, dtype=bool)
         ghost_position = int(np.nonzero(movers == len(positions) - 1)[0][0])
-        ghost_pairs[[ghost_position, ghost_position + 1]] = True
-        contacts = np.where(ghost_pairs, self.get_ghost_scale(coupling) * contact, contact)
+        ghost_gaps[[ghost_position, ghost_position + 1]] = True
+        contacts = np.where(ghost_gaps, self.get_ghost_scale(coupling) * contact, contact)
         gaps = np.diff(np.concatenate([[0.0], offsets, [span]])) - contacts
-        return gaps, ghost_pairs, contacts
+        return gaps, ghost_gaps, contacts
 
     def get_compression_flow(self, positions, chain, coupling):
         """
-        Returns (rate_constant, free_length, free_length_slope, velocities) of the compression flow: the free length of
-        the chain shrinks by free_length_slope = c per unit growth of lambda, the flow changes the configuration
-        volume at the relative rate rate_constant / free_length (rate_constant = c * number of moving rows), and
-        velocities holds d x / d lambda of every row.
+        Returns (squeeze_constant, free_length, free_length_slope, velocities) of the compression flow: the free length
+        of the chain shrinks by free_length_slope = c per unit growth of lambda, the flow changes the configuration
+        volume at the relative rate J = squeeze_constant / free_length (squeeze_constant = c * number of moving rows),
+        and velocities holds d x / d lambda of every row.
         """
-        gaps, ghost_pairs, _ = self._get_compression_gaps(positions, chain, coupling)
+        gaps, ghost_gaps, _ = self._get_compression_gaps(positions, chain, coupling)
         contact = self.get_compression_contact()
         free_length = float(np.sum(gaps))
-        gap_velocities = -contact * gaps / free_length + np.where(ghost_pairs, 0.5 * contact, 0.0)
+        """Each excess gap keeps its share of F, so it changes at -c gap / F per unit lambda; a gap next to the ghost
+            also widens by c / 2 as the ghost grows.  Summing the spacings from the left wall gives the velocities."""
+        gap_velocities = -contact * gaps / free_length + np.where(ghost_gaps, 0.5 * contact, 0.0)
         velocities = np.zeros(len(positions))
         velocities[chain[1]] = np.cumsum(gap_velocities)[:-1]
         return contact * len(chain[1]), free_length, contact, velocities
@@ -330,17 +332,17 @@ class GrandCanonicalPotential(EuclideanSubspacePotential, metaclass=ABCMeta):
         the chain is scaled by the same factor.
         """
         left_wall, movers, _ = chain
-        gaps, ghost_pairs, _ = self._get_compression_gaps(positions, chain, old_coupling)
+        gaps, ghost_gaps, _ = self._get_compression_gaps(positions, chain, old_coupling)
         contact = self.get_compression_contact()
         free_length = np.sum(gaps)
-        scale = (free_length - (new_coupling - old_coupling) * contact) / free_length
-        new_contacts = np.where(ghost_pairs, self.get_ghost_scale(new_coupling) * contact, contact)
+        scale = (free_length - (new_coupling - old_coupling) * contact) / free_length  # F(new) / F(old)
+        new_contacts = np.where(ghost_gaps, self.get_ghost_scale(new_coupling) * contact, contact)
         offsets = np.cumsum(gaps * scale + new_contacts)[:-1]
         positions[movers, 0] = np.mod(positions[left_wall, 0] + offsets, size_of_particle_space[0])
 
     def prepare_compression(self, positions, velocities, coupling, lowest, highest, temperature):
-        """Caches the flow line through positions (moving at velocities = d x / d lambda from coupling) and returns the
-        interval of lambda (inside [lowest, highest]) in which the cache and its bounds are valid."""
+        """Stores the compression state through positions (moving at velocities = d x / d lambda from coupling) and
+        returns the interval of lambda (inside [lowest, highest]) in which the state and its bounds are valid."""
         return lowest, highest
 
     def get_compression_energy_rate(self, coupling, direction):
